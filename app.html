@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Clipping Profissional</title>
+<style>
+body{font-family:Arial;background:#f4f6f8;padding:20px}
+.container{display:flex;gap:20px}
+.form,.painel{background:#fff;padding:15px;border-radius:10px}
+.form{width:30%}
+input{width:100%;padding:8px;margin-bottom:8px}
+button{width:100%;padding:10px;margin-bottom:6px;border:none;border-radius:6px;font-weight:bold;cursor:pointer}
+.negativo{background:#e74c3c;color:#fff}
+.neutro{background:#f1c40f}
+.positivo{background:#2ecc71;color:#fff}
+.export{background:#2563eb;color:#fff;margin-top:10px}
+.painel{width:70%}
+.tabs{display:flex;gap:10px;margin-bottom:10px}
+.tab{flex:1;padding:10px;text-align:center;border-radius:6px;cursor:pointer;background:#e5e7eb}
+.tab.active{background:#2563eb;color:#fff}
+.lista{display:none}
+.lista.active{display:block}
+.item{margin-bottom:6px}
+small{color:#555}
+.actions button{width:auto;padding:4px 8px;font-size:12px;margin-left:5px}
+</style>
+</head>
+<body>
+
+<h2>📌 Clipping de Matérias</h2>
+
+<div class="container">
+<div class="form">
+<input id="titulo" placeholder="Título">
+<input id="link" placeholder="Link">
+<input id="data" type="date">
+<button class="negativo" onclick="add('negativo')">🔴 Negativo</button>
+<button class="neutro" onclick="add('neutro')">🟡 Neutro</button>
+<button class="positivo" onclick="add('positivo')">🟢 Positivo</button>
+<button class="export" onclick="exportCSV()">📤 Exportar Excel</button>
+</div>
+
+<div class="painel">
+<div class="tabs">
+<div class="tab active" onclick="show('negativo')">🔴 Negativo</div>
+<div class="tab" onclick="show('neutro')">🟡 Neutro</div>
+<div class="tab" onclick="show('positivo')">🟢 Positivo</div>
+</div>
+
+<div id="negativo" class="lista active"></div>
+<div id="neutro" class="lista"></div>
+<div id="positivo" class="lista"></div>
+</div>
+</div>
+
+<script>
+const db = JSON.parse(localStorage.getItem('clipPro')) || {negativo:[],neutro:[],positivo:[]};
+let current = 'negativo';
+
+function save(){localStorage.setItem('clipPro',JSON.stringify(db));}
+
+function add(tipo){
+ if(!titulo.value||!link.value||!data.value)return alert('Preencha tudo');
+ db[tipo].push({t:titulo.value,l:link.value,d:data.value});
+ save();render();
+ titulo.value=link.value=data.value='';
+}
+
+function del(tipo,i){db[tipo].splice(i,1);save();render();}
+
+function render(){
+ ['negativo','neutro','positivo'].forEach(tipo=>{
+  const el=document.getElementById(tipo);
+  el.innerHTML='';
+  db[tipo].sort((a,b)=>b.d.localeCompare(a.d)).forEach((m,i)=>{
+   el.innerHTML+=`<div class="item">
+   <a href="${m.l}" target="_blank">${m.t}</a><br>
+   <small>${m.d}</small>
+   <span class="actions">
+   <button onclick="del('${tipo}',${i})">🗑️</button>
+   </span>
+   </div>`;
+  });
+ });
+}
+render();
+
+function show(tipo){
+ document.querySelectorAll('.lista').forEach(l=>l.classList.remove('active'));
+ document.getElementById(tipo).classList.add('active');
+ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+ event.target.classList.add('active');
+ current=tipo;
+}
+
+setInterval(()=>{
+ const order=['negativo','neutro','positivo'];
+ let i=order.indexOf(current);
+ show(order[(i+1)%3]);
+},5000);
+
+function exportCSV(){
+ let csv='Tipo,Data,Titulo,Link\n';
+ ['negativo','neutro','positivo'].forEach(t=>{
+  db[t].forEach(m=>{
+   csv+=`${t},${m.d},"${m.t}",${m.l}\n`;
+  });
+ });
+ const blob=new Blob([csv],{type:'text/csv'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='clipping.csv';
+ a.click();
+}
+</script>
+
+</body>
+</html>
